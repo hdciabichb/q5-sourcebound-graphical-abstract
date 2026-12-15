@@ -1,0 +1,44 @@
+{
+  "case_status": "complete",
+  "items_per_panel": {
+    "problem": 2,
+    "method": 3,
+    "result": 2,
+    "conclusion": 2
+  },
+  "failed_required_checks": [],
+  "failed_details": [],
+  "minimum_font_pt": 7.0866,
+  "whitespace_fraction": 0.84559,
+  "selected_font": "Microsoft YaHei",
+  "pdf_fonts": [
+    "Times-Bold",
+    "Times-Roman"
+  ],
+  "font_family_match": false,
+  "export_backends": [
+    {
+      "backend": "cairosvg",
+      "status": "failed"
+    },
+    {
+      "backend": "rsvg-convert",
+      "status": "failed"
+    },
+    {
+      "backend": "libreoffice",
+      "status": "failed"
+    },
+    {
+      "backend": "pymupdf-svg",
+      "status": "pass"
+    }
+  ],
+  "missing_information": [],
+  "next_steps": [
+    {
+      "check": "PDF font family match",
+      "hint": "The PDF exporter substituted Times-Bold, Times-Roman for the selected family Microsoft YaHei; install CairoSVG / rsvg-convert / LibreOffice or pass --font."
+    }
+  ]
+}

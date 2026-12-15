@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ev-edit-vexin",
+    "claim": "Vexin group reporter intensity is 42.0 arbitrary units in the synthetic example.",
+    "source_id": "source-002",
+    "quote": "In this synthetic example, reporter intensity was 42.0 arbitrary units in the Vexin group.",
+    "normalization": "Unicode whitespace collapsed; wording unchanged",
+    "line": 2
+  },
+  {
+    "id": "ev-edit-control",
+    "claim": "Control group reporter intensity is 18.0 arbitrary units in the synthetic example.",
+    "source_id": "source-002",
+    "quote": "In the same synthetic example, reporter intensity was 18.0 arbitrary units in the control group.",
+    "normalization": "Unicode whitespace collapsed; wording unchanged",
+    "line": 3
+  }
+]

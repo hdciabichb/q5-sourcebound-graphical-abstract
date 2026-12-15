@@ -12,6 +12,62 @@ from .svg import relative_luminance
 
 ROLES = ("problem", "method", "result", "conclusion")
 NUMBER_RE = re.compile(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+DISCOURSE_PREFIXES = (
+    "in this", "in the present", "in the example", "the data", "these data", "this study", "this example",
+    "our result", "our data", "the result", "results show", "results suggest", "results indicate",
+    "therefore", "thus", "hence", "overall", "however", "but ", "moreover", "furthermore",
+    "meanwhile", "also ", "and ", "while ", "we investigated", "we examined", "we aimed",
+    "但", "但是", "然而", "因此", "所以", "综上", "总之", "同时", "此外", "另外", "并且",
+    "而且", "上述", "这些", "该结果", "结果显示", "结果表明", "研究表明", "由此可见", "本研究", "本文",
+)
+
+
+def _compact(value):
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", str(value or "").casefold())
+
+
+def _quality_flags(panel):
+    """Detect speculative-draft patterns: empty panels, core-sentence clones, clause fragments."""
+    core = _compact(panel.get("core_sentence", ""))
+    flags = {"empty_panel": False, "duplicate_of_core": [], "fragments": [], "repeated_items": []}
+    items = panel.get("items", [])
+    if not items and not str(panel.get("no_items_reason") or "").strip():
+        flags["empty_panel"] = True
+    seen = {}
+    for item in items:
+        item_id = str(item.get("id", "item"))
+        kind = item.get("kind", "concept")
+        label = str(item.get("label") or "").strip()
+        if not label and any(item.get(key) not in (None, "") for key in ("from", "to")):
+            label = str(item.get("from", "")) + " -> " + str(item.get("to", ""))
+        compact = _compact(label)
+        if compact:
+            if compact in seen:
+                flags["repeated_items"].append({"item": item_id, "same_as": seen[compact]})
+            else:
+                seen[compact] = item_id
+        if kind not in {"concept", "entity"}:
+            continue
+        if not compact:
+            flags["fragments"].append({"item": item_id, "reason": "empty label"})
+            continue
+        core_share = len(compact) >= max(16, int(0.5 * len(core))) if core else False
+        clone = bool(compact and core) and (
+            compact == core
+            or (core_share and compact in core)
+            or (len(compact) >= max(16, int(0.5 * len(core))) and core in compact)
+            or (core.startswith(compact) and len(compact) >= 0.5 * len(core))
+        )
+        if clone:
+            flags["duplicate_of_core"].append({"item": item_id, "label": label[:90]})
+            continue
+        lowered = label.casefold()
+        discourse = next((prefix for prefix in DISCOURSE_PREFIXES if lowered.startswith(prefix.casefold())), None)
+        if discourse:
+            flags["fragments"].append({"item": item_id, "label": label[:90], "reason": "starts with discourse marker: " + discourse.strip()})
+        elif len(compact) < 10:
+            flags["fragments"].append({"item": item_id, "label": label[:90], "reason": "too short to name an entity or process"})
+    return flags
 
 
 def _check(checks, name, passed, detail, required=True):
@@ -184,6 +240,15 @@ def verify_all(graph, sources, layout, font, audit, export_info, review, missing
                     numeric_details.append({"element": item.get("id"), "unsupported_numbers": missing_numbers})
     _check(checks, "one sourced core sentence per panel", core_ok, "Four non-placeholder core sentences with evidence IDs")
     _check(checks, "maximum three scientific items per panel", item_limit_ok, {role: len(panel_lookup.get(role, {}).get("items", [])) for role in ROLES})
+    quality = {role: _quality_flags(panel_lookup.get(role, {})) for role in ROLES}
+    empty_panels = [role for role in ROLES if quality[role]["empty_panel"]]
+    _check(checks, "each panel expresses its role with 1-3 source-backed items", not empty_panels, {"empty_panels": empty_panels, "hint": "Add entity/relation/measurement items with evidence_ids, or set panel.no_items_reason to a specific source limitation (recorded in uncertainty)."})
+    clones = {role: quality[role]["duplicate_of_core"] for role in ROLES if quality[role]["duplicate_of_core"]}
+    _check(checks, "no item repeats or truncates its panel core sentence", not clones, clones or "All item labels add information beyond the core sentence")
+    fragments = {role: quality[role]["fragments"] for role in ROLES if quality[role]["fragments"]}
+    _check(checks, "concept items are entity-level labels, not clause fragments", not fragments, fragments or "All concept labels are concise entity or process names")
+    repeated = {role: quality[role]["repeated_items"] for role in ROLES if quality[role]["repeated_items"]}
+    _check(checks, "no duplicate items inside a panel", not repeated, repeated or "Item labels are unique within each panel")
     _check(checks, "all panel and item evidence references resolve", references_ok, "Evidence IDs are shared with data_map.json")
     _check(checks, "every displayed number occurs in linked source quotes", numeric_ok, numeric_details or "All displayed numeric tokens matched")
     _check(checks, "bar lengths normalized within panel and unit group", normalization_ok, normalization_details or "Derived lengths recomputed from source values for each unit group")

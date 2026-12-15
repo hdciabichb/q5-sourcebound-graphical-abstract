@@ -58,12 +58,6 @@ def _select(role, candidates, used):
     return ordered[0]
 
 
-def _clauses(claim):
-    pieces = re.split(r"(?:;|；|,|，|\band\b|\bwhile\b)\s*", claim)
-    cleaned = [piece.strip(" .;…") for piece in pieces if 3 <= len(piece.strip()) <= 180]
-    return cleaned[:3] or [claim[:180]]
-
-
 def _measurement_items(role, claim, evidence_id, candidate):
     items = []
     for index, value_text in enumerate(candidate["numbers"][:3], start=1):
@@ -148,14 +142,10 @@ def build_intermediate(bundle, sources, candidates, source_issues, work_dir, lay
             if evidence_item["id"] in existing_ids:
                 evidence_item["id"] = evidence_item["id"] + "-" + role
             evidence.append(evidence_item)
+            # Only measured values become draft items. No clause splitting: fragments of the core
+            # sentence are rejected by verification, so an empty panel is an explicit to-do for the
+            # reviewing agent (fill entity/relation/measurement items or record no_items_reason).
             items = _measurement_items(role, claim, evidence_item["id"], candidate) if role in {"method", "result"} else []
-            if not items:
-                items = [{
-                    "id": role + "-concept-" + str(index),
-                    "kind": "concept",
-                    "label": clause,
-                    "evidence_ids": [evidence_item["id"]],
-                } for index, clause in enumerate(_clauses(claim), start=1)]
             panels.append({
                 "role": role,
                 "order": order,

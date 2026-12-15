@@ -231,7 +231,7 @@ def export_all(svg_path, out_dir, dpi, expected_mm):
             except Exception as exc:
                 error = str(exc)[-1000:]
             report = _candidate_report(pdf_path, png_path, gray_path, expected_mm, dpi) if any(path.is_file() for path in (pdf_path, png_path, gray_path)) else {"complete_candidate": False, "score_for_fallback_selection": 0}
-            attempts.append({"backend": name, "status": "pass" if report["complete_candidate"] else "failed", "reason": error or "Candidate did not pass every PDF/PNG/gray check", "candidate_checks": report})
+            attempts.append({"backend": name, "status": "pass" if report["complete_candidate"] else "failed", "reason": "All PDF, PNG and grayscale checks passed" if report["complete_candidate"] else (error or "Candidate did not pass every PDF/PNG/gray check"), "candidate_checks": report})
             candidates.append((report["score_for_fallback_selection"], index, candidate_dir, report))
             if report["complete_candidate"]:
                 break

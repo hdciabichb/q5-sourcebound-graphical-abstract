@@ -1,0 +1,20 @@
+{
+  "case_id": "example-edit-001",
+  "case_version": "example-v1",
+  "title": "EXAMPLE ONLY: synthetic SVG edit case",
+  "source_files": ["input.svg", "source.txt"],
+  "required_inputs": ["case_id", "output_contract", "source_files"],
+  "output_contract": {
+    "case_id": {"type": "string"},
+    "case_status": {"type": "string"},
+    "editable_source": {"type": "string"},
+    "exports": {"type": "array"},
+    "main_result": {"type": "object"},
+    "source_mapping": {"type": "object"},
+    "evidence": {"type": "array"},
+    "verification": {"type": "array"},
+    "change_log": {"type": "array"},
+    "missing_information": {"type": "array"},
+    "uncertainty": {"type": "array"}
+  }
+}

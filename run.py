@@ -50,6 +50,25 @@ GENERATED_ARTIFACTS = (
 )
 
 
+CHECK_HINTS = {
+    "each panel expresses its role with 1-3 source-backed items": "Open work/panels.json and fill every empty panel with 1-3 concise items (kind=concept for an entity/process name, kind=relation for from/to/relation, kind=measurement for a source value) with evidence_ids. Only if the source truly offers none, set panel.no_items_reason to that specific limitation.",
+    "no item repeats or truncates its panel core sentence": "Replace any item whose label copies or cuts the core sentence with a shorter entity, process, relation, or measured-value item that adds information.",
+    "concept items are entity-level labels, not clause fragments": "Rewrite concept labels as concise entity or process names (for example 'Vexin', 'control vs Vexin groups', 'three independent batches'); drop labels that begin with discourse markers such as 'the data', 'in this', 'however', '因此', '但'.",
+    "no duplicate items inside a panel": "Remove repeated item labels or merge them into one item.",
+    "every displayed number occurs in linked source quotes": "Either quote the source sentence that literally contains the number or remove the unsupported digit.",
+    "minimum print font ≥7 pt": "Shorten labels or reduce items per panel; never shrink type below 7 pt.",
+    "no clipped text, collisions, or canvas/container overflow": "Shorten the named text blocks or reduce items; see layout_audit.json for the exact ids and bounds.",
+    "native agent scientific review covers every source": "Set work/review.json status=reviewed, reviewer, all four roles in panels_confirmed, and list every source file name in source_files_read.",
+    "verbatim source quote and locator back-check": "Make each evidence quote an exact substring of the cited page/row/line/field.",
+    "all panel and item evidence references resolve": "Point every evidence_id at an existing record in work/evidence.json.",
+    "bar lengths normalized within panel and unit group": "Use numeric values that occur in the linked quote; lengths are recomputed by rerunning the renderer.",
+    "layout whitespace ≥8%": "Reduce panel content or enlarge margins in work/layout.json; keep at least 8% clear space.",
+    "300 dpi nonblank PNG export": "Install CairoSVG or rsvg-convert (or keep PyMuPDF available) and rerun; see export_report.json attempts.",
+    "single-page PDF export at canvas size": "Use a single-page exporter and keep the canvas at the template size; see export_report.json.",
+    "PDF fonts embedded": "Use an exporter that embeds fonts (CairoSVG, rsvg-convert, LibreOffice) and inspect export_report.json.",
+}
+
+
 def _invalidate_generated_outputs(out, include_diagnostics=True):
     names = list(GENERATED_ARTIFACTS)
     if include_diagnostics:
@@ -254,7 +273,8 @@ def _finalize(bundle, sources, source_issues, work, out, layout, font):
         if not (out / filename).is_file():
             missing.append({"field": key, "reason": filename + " was not generated; see export_report.json for actual failures."})
     exports = [name for name in ("graphical_abstract.pdf", "graphical_abstract.png") if (out / name).is_file()]
-    all_files = ["graphical_abstract.svg"] + exports + [name for name in ("preview_gray.png", "source_original.svg", "panels.json", "encodings.json", "evidence.json", "data_map.json", "sources.json", "layout_audit.json", "export_report.json", "change_log.json", "probe.json") if (out / name).is_file()]
+    all_files = ["graphical_abstract.svg"] + exports + [name for name in ("preview_gray.png", "source_original.svg", "panels.json", "encodings.json", "evidence.json", "data_map.json", "sources.json", "layout_audit.json", "export_report.json", "change_log.json", "probe.json", "review_summary.json") if (out / name).is_file()]
+    no_item_notes = [str(panel.get("role")) + " panel: " + str(panel.get("no_items_reason")).strip() for panel in graph["panels"] if not panel.get("items") and str(panel.get("no_items_reason") or "").strip()]
     result = {
         "case_id": bundle["case_id"],
         "parse": bundle["parse"],
@@ -269,7 +289,7 @@ def _finalize(bundle, sources, source_issues, work, out, layout, font):
         "export": export_info,
         "change_log": changes,
         "missing_information": missing,
-        "uncertainty": list(review.get("uncertainty", [])) + source_issues,
+        "uncertainty": list(review.get("uncertainty", [])) + source_issues + no_item_notes,
         "review": review,
         "provenance": {"case_version": bundle.get("case_version", "unspecified"), "case_sha256": text_hash(bundle["case_path"].read_text(encoding="utf-8-sig")), "source_hashes": {source["source_id"]: source["sha256"] for source in sources}, "runtime_probe": "probe.json", "intermediate_representation": "graph.json"},
     }
@@ -286,6 +306,41 @@ def _finalize(bundle, sources, source_issues, work, out, layout, font):
         if key not in canonical_contract_keys:
             result.pop(key, None)
     _mirror_contract(result, bundle["output_contract"], record_missing=False)
+    expected_family = str(font.get("family", "")).lower().replace(" ", "")
+    actual_fonts = export_info.get("pdf_info", {}).get("actual_fonts", [])
+    family_match = any(expected_family in actual.lower().replace(" ", "") for actual in actual_fonts) if expected_family else False
+    failed_required = [item for item in checks if item.get("required", True) and item.get("result") not in {"pass", "not_applicable"}]
+    next_steps = []
+    for item in failed_required:
+        hint = CHECK_HINTS.get(item.get("check"))
+        next_steps.append({"check": item.get("check"), "hint": hint or "Read the check detail, fix the intermediate JSON or export environment, then rerun."})
+    if actual_fonts and not family_match:
+        next_steps.append({"check": "PDF font family match", "hint": "The PDF exporter substituted " + ", ".join(actual_fonts) + " for the selected family " + str(font.get("family")) + "; install CairoSVG / rsvg-convert / LibreOffice or pass --font."})
+    summary = {
+        "case_status": result["case_status"],
+        "items_per_panel": {panel.get("role"): len(panel.get("items", [])) for panel in graph["panels"]},
+        "failed_required_checks": [item.get("check") for item in failed_required],
+        "failed_details": failed_required[:6],
+        "minimum_font_pt": audit.get("minimum_font_pt"),
+        "whitespace_fraction": export_info.get("png_info", {}).get("white_pixel_fraction", audit.get("whitespace_fraction")),
+        "selected_font": font.get("family"),
+        "pdf_fonts": actual_fonts,
+        "font_family_match": family_match,
+        "export_backends": [{"backend": attempt.get("backend"), "status": attempt.get("status")} for attempt in export_info.get("attempts", [])],
+        "missing_information": [item.get("field") for item in result.get("missing_information", []) if isinstance(item, dict)],
+        "next_steps": next_steps,
+    }
+    write_json(out / "review_summary.json", summary)
+    result["review_summary"] = {
+        "file": "review_summary.json",
+        "failed_required_checks": summary["failed_required_checks"],
+        "items_per_panel": summary["items_per_panel"],
+        "minimum_font_pt": summary["minimum_font_pt"],
+        "whitespace_fraction": summary["whitespace_fraction"],
+        "pdf_fonts": actual_fonts,
+        "font_family_match": family_match,
+        "next_steps": next_steps,
+    }
     write_json(out / "result.json", result)
     return result
 
@@ -334,7 +389,7 @@ def main():
         reviewed_layout = read_json(work / "layout.json", layout)
         font = discover_font(args.font)
         result = _finalize(bundle, sources, source_issues, work, out, reviewed_layout, font)
-        print(json.dumps({"case_id": result["case_id"], "case_status": result["case_status"], "out": str(out)}, ensure_ascii=True))
+        print(json.dumps({"case_id": result["case_id"], "case_status": result["case_status"], "out": str(out), "summary": result.get("review_summary")}, ensure_ascii=True))
         return 0
     except Exception as exc:
         try:

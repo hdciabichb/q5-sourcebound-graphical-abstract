@@ -1,0 +1,3 @@
+EXAMPLE ONLY: synthetic values, not real data.
+In this synthetic example, reporter intensity was 42.0 arbitrary units in the Vexin group.
+In the same synthetic example, reporter intensity was 18.0 arbitrary units in the control group.

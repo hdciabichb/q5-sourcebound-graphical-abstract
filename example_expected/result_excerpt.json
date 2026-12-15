@@ -1,0 +1,139 @@
+{
+  "_note": "EXAMPLE ONLY - abridged from the synthetic examples/case.json run; fictional entities and numbers, not a formal case result.",
+  "case_id": "example-synthetic-001",
+  "case_status": "complete",
+  "parse": {
+    "status": "ok",
+    "notes": []
+  },
+  "items_per_panel": {
+    "problem": 2,
+    "method": 3,
+    "result": 2,
+    "conclusion": 2
+  },
+  "panels": [
+    {
+      "role": "problem",
+      "title": "PROBLEM",
+      "core_sentence": "We investigated whether the fictional protein Vexin alters the fictional reporter Luma in a synthetic cell model.",
+      "items": [
+        {
+          "id": "problem-concept-1",
+          "kind": "concept",
+          "label": "Vexin and Luma in a synthetic cell model",
+          "value_text": null
+        },
+        {
+          "id": "problem-concept-2",
+          "kind": "concept",
+          "label": "reporter intensity vs total cell count",
+          "value_text": null
+        }
+      ]
+    },
+    {
+      "role": "method",
+      "title": "METHOD",
+      "core_sentence": "The example method included three independent synthetic batches and an identical imaging protocol.",
+      "items": [
+        {
+          "id": "method-concept-1",
+          "kind": "concept",
+          "label": "control vs Vexin groups, 12 h",
+          "value_text": null
+        },
+        {
+          "id": "method-measurement-1",
+          "kind": "measurement",
+          "label": "reaction time",
+          "value_text": "12 h"
+        },
+        {
+          "id": "method-concept-2",
+          "kind": "concept",
+          "label": "three independent batches",
+          "value_text": null
+        }
+      ]
+    },
+    {
+      "role": "result",
+      "title": "RESULT",
+      "core_sentence": "The synthetic result showed reporter intensity of 42.0 arbitrary units in the Vexin group and 18.0 arbitrary units in the control group.",
+      "items": [
+        {
+          "id": "result-measurement-1",
+          "kind": "measurement",
+          "label": "Vexin group",
+          "value_text": "42.0 arbitrary units"
+        },
+        {
+          "id": "result-measurement-2",
+          "kind": "measurement",
+          "label": "control group",
+          "value_text": "18.0 arbitrary units"
+        }
+      ]
+    },
+    {
+      "role": "conclusion",
+      "title": "CONCLUSION",
+      "core_sentence": "In this example, the data support an association between Vexin and higher Luma reporter intensity.",
+      "items": [
+        {
+          "id": "conclusion-concept-1",
+          "kind": "concept",
+          "label": "association limited to this fictional system",
+          "value_text": null
+        },
+        {
+          "id": "conclusion-concept-2",
+          "kind": "concept",
+          "label": "does not establish a real biological mechanism",
+          "value_text": null
+        }
+      ]
+    }
+  ],
+  "verification_summary": {
+    "total": 32,
+    "failed_required": []
+  },
+  "export": {
+    "attempts": [
+      {
+        "backend": "cairosvg",
+        "status": "failed"
+      },
+      {
+        "backend": "rsvg-convert",
+        "status": "failed"
+      },
+      {
+        "backend": "libreoffice",
+        "status": "failed"
+      },
+      {
+        "backend": "pymupdf-svg",
+        "status": "pass"
+      }
+    ],
+    "pdf_fonts": [
+      "Times-Bold",
+      "Times-Roman"
+    ],
+    "minimum_font_pt": 7.0866,
+    "whitespace_fraction": 0.84559
+  },
+  "artifact": {
+    "editable_source": "graphical_abstract.svg",
+    "exports": [
+      "graphical_abstract.pdf",
+      "graphical_abstract.png"
+    ]
+  },
+  "uncertainty": [
+    "Fictional example: entities, values and limitations are synthetic and carry no scientific meaning."
+  ]
+}

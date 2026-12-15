@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="80mm" viewBox="0 0 1200 800">
+  <rect id="bg" x="0" y="0" width="1200" height="800" fill="#FFFFFF"/>
+  <text id="title" x="60" y="120" font-family="Arial" font-size="48" fill="#17212B">EXAMPLE ONLY: synthetic draft figure</text>
+  <rect id="panel-a" x="60" y="200" width="480" height="300" rx="16" fill="#EAF2F8" stroke="#16324F" stroke-width="3"/>
+  <text id="label-a" x="90" y="380" font-family="Arial" font-size="36" fill="#17212B">Control group</text>
+  <rect id="panel-b" x="660" y="200" width="480" height="300" rx="16" fill="#E8F5F2" stroke="#2D8C82" stroke-width="3"/>
+  <text id="label-b" x="690" y="380" font-family="Arial" font-size="36" fill="#17212B">Vexin group</text>
+</svg>
